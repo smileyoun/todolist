@@ -1087,6 +1087,73 @@
       border-color: var(--primary);
       color: var(--primary);
     }
+    /* ══════════════════════════════════════════════
+       All-done celebration overlay
+    ══════════════════════════════════════════════ */
+    @keyframes celebFadeIn {
+      from { opacity: 0; transform: scale(0.85); }
+      to   { opacity: 1; transform: scale(1); }
+    }
+    @keyframes celebConfetti {
+      0%   { transform: translateY(0)   rotate(0deg);   opacity: 1; }
+      100% { transform: translateY(80px) rotate(720deg); opacity: 0; }
+    }
+    @keyframes celebBounce {
+      0%,100% { transform: translateY(0); }
+      40%     { transform: translateY(-14px); }
+      70%     { transform: translateY(-6px); }
+    }
+
+    #celeb-overlay {
+      position: fixed; inset: 0;
+      z-index: 900;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(0,0,0,0.45);
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.25s;
+    }
+    #celeb-overlay.show {
+      opacity: 1; pointer-events: auto;
+    }
+    .celeb-card {
+      background: var(--surface);
+      border-radius: 24px;
+      padding: 40px 36px 32px;
+      text-align: center;
+      max-width: 320px; width: 88%;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.18);
+      animation: celebFadeIn 0.35s cubic-bezier(.34,1.56,.64,1) both;
+      position: relative; overflow: hidden;
+    }
+    .celeb-emoji {
+      font-size: 56px; line-height: 1;
+      display: block; margin-bottom: 16px;
+      animation: celebBounce 1s ease-in-out infinite;
+    }
+    .celeb-title {
+      font-size: 24px; font-weight: 700;
+      color: var(--on-surface); letter-spacing: -0.5px;
+      margin-bottom: 8px;
+    }
+    .celeb-sub {
+      font-size: 14px; color: var(--subtle-text);
+      line-height: 1.6; margin-bottom: 24px;
+    }
+    .celeb-btn {
+      display: block; width: 100%;
+      background: var(--primary); color: #fff;
+      font-family: inherit; font-size: 15px; font-weight: 600;
+      border: none; border-radius: 12px;
+      padding: 14px 0; cursor: pointer;
+      transition: background 0.15s;
+    }
+    .celeb-btn:hover { background: #1558b0; }
+    .celeb-dot {
+      position: absolute;
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      animation: celebConfetti 1.4s ease-in forwards;
+    }
   </style>
 </head>
 <body>
@@ -1254,6 +1321,16 @@
 <div id="snackbar" class="snackbar" role="status" aria-live="polite">
   <span id="snackbar-msg"></span>
   <button id="snackbar-undo" class="hidden" type="button">실행 취소</button>
+</div>
+
+<!-- ── 전체 완료 축하 오버레이 ──────────────── -->
+<div id="celeb-overlay" role="dialog" aria-modal="true" aria-label="할 일 완료 축하">
+  <div class="celeb-card" id="celeb-card">
+    <span class="celeb-emoji">🌟</span>
+    <p class="celeb-title">참 잘했어요!</p>
+    <p class="celeb-sub">오늘의 할 일을 모두 마쳤어요.<br>수고했어요, 오늘 하루도 멋졌어요!</p>
+    <button class="celeb-btn" id="celeb-close" type="button">확인</button>
+  </div>
 </div>
 
 <script>
@@ -1948,13 +2025,60 @@ function toggleTodo(id) {
     checkBtn.addEventListener('animationend', () => {
       renderTodayList();
       refreshCalendarIfActive();
-      showSnackbar('완료! 👏');
+      const todayStr   = getTodayStr();
+      const todayTodos = todos.filter(t => t.date === todayStr);
+      if (todayTodos.length > 0 && todayTodos.every(t => t.completed)) {
+        showCelebration();
+      } else {
+        showSnackbar('완료! 👏');
+      }
     }, { once: true });
   } else {
     renderTodayList();
     refreshCalendarIfActive();
   }
 }
+
+/* ──────────────────────────────────────────────────
+   All-done celebration
+────────────────────────────────────────────────── */
+function showCelebration() {
+  const overlay = document.getElementById('celeb-overlay');
+  const card    = document.getElementById('celeb-card');
+
+  // 이전 confetti 제거
+  card.querySelectorAll('.celeb-dot').forEach(d => d.remove());
+
+  // confetti 파티클 생성
+  const colors = ['#1A73E8','#FBBC04','#34A853','#EA4335','#A142F4','#F28B82'];
+  for (let i = 0; i < 20; i++) {
+    const dot = document.createElement('span');
+    dot.className = 'celeb-dot';
+    dot.style.cssText = [
+      `background:${colors[i % colors.length]}`,
+      `left:${5 + Math.random() * 90}%`,
+      `top:${Math.random() * 40}%`,
+      `animation-delay:${Math.random() * 0.6}s`,
+      `animation-duration:${1.2 + Math.random() * 0.6}s`,
+    ].join(';');
+    card.appendChild(dot);
+  }
+
+  overlay.classList.add('show');
+  document.getElementById('celeb-close').focus();
+}
+
+function hideCelebration() {
+  document.getElementById('celeb-overlay').classList.remove('show');
+}
+
+document.getElementById('celeb-close').addEventListener('click', hideCelebration);
+document.getElementById('celeb-overlay').addEventListener('click', e => {
+  if (e.target === e.currentTarget) hideCelebration();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') hideCelebration();
+});
 
 /* ──────────────────────────────────────────────────
    Event delegation (카드 컨테이너)

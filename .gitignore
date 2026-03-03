@@ -1,0 +1,9 @@
+# Claude Code settings
+.claude/
+
+# Session continuation files
+2026-*.txt
+
+# Screenshots
+화면캡처.png
+*.png

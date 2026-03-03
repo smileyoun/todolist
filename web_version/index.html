@@ -1,0 +1,2957 @@
+<!-- Created: 2026-02-26 14:00 -->
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>오늘의 할일</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    /* ══════════════════════════════════════════════
+       Design Tokens
+    ══════════════════════════════════════════════ */
+    :root {
+      --primary:        #1A73E8;
+      --primary-light:  #E8F0FE;
+      --surface:        #FFFFFF;
+      --background:     #F8F9FA;
+      --on-surface:     #202124;
+      --subtle-text:    #5F6368;
+      --border:         #DADCE0;
+      --danger:         #D93025;
+      --sidebar-w:      240px;
+    }
+
+    /* ══════════════════════════════════════════════
+       Reset & Base
+    ══════════════════════════════════════════════ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Google Sans', 'Noto Sans KR', sans-serif;
+      font-size: 14px;
+      font-weight: 400;
+      line-height: 1.5;
+      color: var(--on-surface);
+      background: var(--background);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button { font-family: inherit; cursor: pointer; border: none; background: none; }
+
+    /* ══════════════════════════════════════════════
+       App Shell — sidebar + main
+    ══════════════════════════════════════════════ */
+    #app {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* ══════════════════════════════════════════════
+       Sidebar
+    ══════════════════════════════════════════════ */
+    #sidebar {
+      width: var(--sidebar-w);
+      min-width: var(--sidebar-w);
+      height: 100vh;
+      position: sticky;
+      top: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      z-index: 10;
+    }
+
+    .sidebar-brand {
+      padding: 28px 20px 22px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      display: block;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--on-surface);
+      letter-spacing: -0.3px;
+    }
+
+    .brand-date {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--subtle-text);
+      margin-top: 3px;
+    }
+
+    /* ── Sidebar nav ── */
+    .sidebar-nav {
+      flex: 1;
+      padding: 12px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--subtle-text);
+      text-align: left;
+      transition: background 0.15s, color 0.15s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .nav-item:hover { background: var(--background); color: var(--on-surface); }
+    .nav-item.is-active {
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+
+    .nav-item__icon { font-size: 18px; line-height: 1; flex-shrink: 0; }
+
+    /* ── Sidebar footer (FAB replacement) ── */
+    .sidebar-footer {
+      padding: 16px 12px 24px;
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .sidebar-add-btn {
+      width: 100%;
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 13px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background 0.15s, box-shadow 0.15s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .sidebar-add-btn:hover {
+      background: #1a5fc8;
+      box-shadow: 0 2px 8px rgba(26, 115, 232, 0.35);
+    }
+
+    /* ══════════════════════════════════════════════
+       Main content area
+    ══════════════════════════════════════════════ */
+    #main {
+      flex: 1;
+      min-width: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+
+    .panel-content {
+      padding: 36px 40px;
+      max-width: 860px;
+    }
+
+    .panel-header {
+      margin-bottom: 24px;
+    }
+
+    .panel-header h1 {
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--on-surface);
+      letter-spacing: -0.4px;
+    }
+
+    /* ══════════════════════════════════════════════
+       Tab Panels — fade + lift
+    ══════════════════════════════════════════════ */
+    .tab-panel {
+      display: none;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    .tab-panel.is-active  { display: block; }
+    .tab-panel.is-visible { opacity: 1; transform: translateY(0); }
+
+    /* ══════════════════════════════════════════════
+       Progress section
+    ══════════════════════════════════════════════ */
+    #progress-section {
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    .progress-text {
+      font-size: 13px;
+      color: var(--subtle-text);
+      margin-bottom: 8px;
+    }
+
+    .progress-bar-bg {
+      height: 6px;
+      background: var(--primary-light);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: var(--primary);
+      border-radius: 3px;
+      width: 0%;
+      transition: width 500ms ease;
+    }
+
+    /* 카테고리별 진행률 */
+    .cat-progress-list   { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+    .cat-progress-item   { display: flex; align-items: center; gap: 10px; }
+    .cat-progress-dot    { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .cat-progress-name   {
+      font-size: 12px; color: var(--subtle-text);
+      width: 60px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .cat-progress-bar-bg   { flex: 1; height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; }
+    .cat-progress-bar-fill { height: 100%; border-radius: 3px; transition: width 500ms ease; }
+    .cat-progress-count    { font-size: 11px; color: var(--subtle-text); min-width: 30px; text-align: right; flex-shrink: 0; }
+
+    /* ══════════════════════════════════════════════
+       Filter chips
+    ══════════════════════════════════════════════ */
+    .filter-chips {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+      scrollbar-width: none;
+    }
+    .filter-chips::-webkit-scrollbar { display: none; }
+
+    .filter-chip {
+      flex-shrink: 0;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 14px;
+      border-radius: 16px;
+      border: 1.5px solid var(--border);
+      background: transparent;
+      color: var(--subtle-text);
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .filter-chip:hover { background: var(--background); }
+
+    /* ══════════════════════════════════════════════
+       Todo card
+    ══════════════════════════════════════════════ */
+    .todo-card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 16px 18px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+      margin-bottom: 8px;
+      transition: opacity 0.2s, box-shadow 0.15s;
+      animation: slideDown 250ms ease-out;
+    }
+
+    .todo-card:hover { box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12); }
+    .todo-card.is-done { opacity: 0.6; }
+
+    .check-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+      font-size: 12px;
+      color: white;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .check-btn.checked { background: var(--primary); border-color: var(--primary); }
+
+    .todo-body {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .todo-title {
+      font-size: 14px;
+      color: var(--on-surface);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .todo-title.done { text-decoration: line-through; color: var(--subtle-text); }
+
+    .category-chip-sm {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 500;
+      padding: 2px 8px;
+      border-radius: 10px;
+      align-self: flex-start;
+    }
+
+    .more-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      color: var(--subtle-text);
+      flex-shrink: 0;
+      transition: background 0.15s;
+    }
+    .more-btn:hover { background: var(--background); }
+
+    /* ══════════════════════════════════════════════
+       Empty state
+    ══════════════════════════════════════════════ */
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 60px 24px;
+      text-align: center;
+      gap: 10px;
+    }
+
+    .empty-state__illustration { width: 140px; height: 140px; margin-bottom: 8px; }
+    .empty-state__title   { font-size: 17px; font-weight: 600; color: var(--on-surface); }
+    .empty-state__message { font-size: 14px; color: var(--subtle-text); line-height: 1.65; }
+
+    /* ══════════════════════════════════════════════
+       Modal (centered dialog — 데스크톱)
+    ══════════════════════════════════════════════ */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      z-index: 200;
+    }
+
+    #todo-modal {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.96);
+      width: 500px;
+      max-width: calc(100vw - 40px);
+      max-height: calc(100vh - 80px);
+      overflow-y: auto;
+      background: var(--surface);
+      border-radius: 16px;
+      padding: 28px 28px 40px;
+      z-index: 300;
+      opacity: 0;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.18);
+    }
+
+    #todo-modal.is-open {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .sheet-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    .modal-close {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--subtle-text);
+      font-size: 18px;
+      flex-shrink: 0;
+      transition: background 0.15s;
+    }
+    .modal-close:hover { background: var(--background); }
+
+    /* ── Sheet inputs ── */
+    .sheet-input {
+      width: 100%;
+      font-family: inherit;
+      font-size: 15px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      outline: none;
+      color: var(--on-surface);
+      background: var(--surface);
+      transition: border-color 0.2s;
+      margin-bottom: 16px;
+      display: block;
+    }
+    .sheet-input:focus { border-color: var(--primary); }
+
+    .sheet-textarea {
+      width: 100%;
+      font-family: inherit;
+      font-size: 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      outline: none;
+      resize: none;
+      color: var(--on-surface);
+      background: var(--surface);
+      transition: border-color 0.2s;
+      margin-bottom: 20px;
+      display: block;
+    }
+    .sheet-textarea:focus { border-color: var(--primary); }
+
+    /* ── Category chips (모달 내) ── */
+    .category-chips {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 16px;
+      scrollbar-width: none;
+    }
+    .category-chips::-webkit-scrollbar { display: none; }
+
+    .chip {
+      flex-shrink: 0;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 6px 14px;
+      border-radius: 20px;
+      border: 1.5px solid;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+      white-space: nowrap;
+    }
+
+    /* ── Sheet actions ── */
+    .sheet-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .sheet-actions button {
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 10px 22px;
+      border-radius: 20px;
+      border: none;
+      cursor: pointer;
+      transition: background 0.15s;
+      color: var(--subtle-text);
+      background: transparent;
+    }
+    .sheet-actions button:hover  { background: var(--background); }
+    .sheet-actions button.primary {
+      color: white;
+      background: var(--primary);
+    }
+    .sheet-actions button.primary:hover { background: #1a5fc8; }
+
+    /* ── Repeat selector ── */
+    .repeat-selector {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .repeat-label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--subtle-text);
+      flex-shrink: 0;
+    }
+    .repeat-options {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .repeat-options::-webkit-scrollbar { display: none; }
+    .repeat-opt {
+      flex-shrink: 0;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 12px;
+      border-radius: 16px;
+      border: 1.5px solid var(--border);
+      background: transparent;
+      color: var(--subtle-text);
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .repeat-opt.is-selected {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .repeat-opt:hover:not(.is-selected) {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    /* ══════════════════════════════════════════════
+       Calendar — split layout
+    ══════════════════════════════════════════════ */
+    #panel-calendar .panel-content { max-width: 1060px; }
+
+    .cal-layout {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .cal-card {
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    .calendar-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    #cal-title { font-size: 18px; font-weight: 600; }
+
+    .calendar__nav-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      color: var(--subtle-text);
+      transition: background 0.15s, color 0.15s;
+      overflow: hidden;
+      position: relative;
+    }
+    .calendar__nav-btn:hover { background: var(--background); color: var(--on-surface); }
+
+    .cal-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      text-align: center;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--subtle-text);
+      padding: 4px 0 8px;
+    }
+    .cal-weekdays span:first-child { color: var(--danger); }
+    .cal-weekdays span:last-child  { color: var(--primary); }
+
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+
+    .cal-cell {
+      min-height: 60px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 5px 2px;
+      cursor: pointer;
+      border-radius: 8px;
+      position: relative;
+      font-size: 13px;
+      transition: background 0.15s;
+    }
+    .cal-cell:hover { background: var(--background); }
+
+    .day-num {
+      width: 26px;
+      height: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      font-size: 13px;
+    }
+    .cal-cell.today .day-num { background: var(--primary); color: white; }
+    .cal-cell.other-month    { color: var(--border); pointer-events: none; }
+    .cal-cell.stamped        { background: var(--primary-light); border: 2px solid var(--primary); }
+    .cal-cell.selected-day  { box-shadow: inset 0 0 0 2px var(--primary); }
+
+    .stamp-emoji   { font-size: 20px; margin-top: 2px; }
+    .mini-progress { width: 80%; height: 3px; background: var(--border); border-radius: 2px; margin-top: 4px; overflow: hidden; }
+    .mini-progress-fill { height: 100%; background: var(--primary); border-radius: 2px; }
+    .mini-count    { font-size: 10px; color: #9AA0A6; margin-top: 2px; }
+
+    /* 스트릭 배너 */
+    .streak-banner {
+      background: #FEF3E2;
+      color: #FA7B17;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 16px;
+    }
+
+    /* ── Day panel (오른쪽 고정 카드) ── */
+    .day-panel-card {
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+      min-height: 200px;
+      position: sticky;
+      top: 36px;
+    }
+
+    .day-panel-placeholder {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 16px;
+      text-align: center;
+      color: var(--subtle-text);
+      gap: 10px;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    .day-panel-placeholder__icon { font-size: 40px; opacity: 0.35; }
+
+    .day-panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    #day-panel-title { font-size: 16px; font-weight: 600; }
+
+    #day-panel-add {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: white;
+      font-size: 20px;
+      font-weight: 300;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+    #day-panel-add:hover { background: #1a5fc8; }
+
+    /* ══════════════════════════════════════════════
+       Settings — two column layout
+    ══════════════════════════════════════════════ */
+    #panel-settings .panel-content { max-width: 900px; }
+
+    .settings-layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .settings-right { display: flex; flex-direction: column; gap: 20px; }
+
+    .settings-section {
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    .settings-section-title {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--subtle-text);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 14px;
+    }
+
+    .settings-cat-list { list-style: none; }
+
+    .settings-cat-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .settings-cat-item:last-child { border-bottom: none; }
+
+    .cat-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .settings-cat-item__name { flex: 1; font-size: 14px; }
+
+    .settings-cat-del {
+      width: 28px; height: 28px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 15px; color: var(--danger); transition: background 0.15s;
+    }
+    .settings-cat-del:hover { background: rgba(217, 48, 37, 0.08); }
+
+    .settings-cat-add-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+    .settings-cat-add-btn {
+      font-size: 13px; font-weight: 500; color: var(--primary); padding: 4px 0;
+    }
+    .settings-cat-add-btn:hover { text-decoration: underline; }
+
+    #cat-add-input {
+      flex: 1; font-family: inherit; font-size: 14px;
+      border: 1.5px solid var(--primary); border-radius: 8px;
+      padding: 7px 10px; outline: none; color: var(--on-surface);
+    }
+
+    .settings-cat-confirm {
+      font-size: 13px; font-weight: 600; color: var(--primary); padding: 6px 8px;
+    }
+
+    .cat-item-actions { display: flex; align-items: center; gap: 2px; }
+
+    .settings-cat-edit {
+      width: 28px; height: 28px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; color: var(--subtle-text); transition: background 0.15s;
+    }
+    .settings-cat-edit:hover { background: var(--background); }
+
+    /* 인라인 편집 */
+    .cat-color-input {
+      width: 32px; height: 32px; border-radius: 50%; border: none;
+      cursor: pointer; padding: 0; background: none; flex-shrink: 0;
+    }
+    .cat-color-input::-webkit-color-swatch-wrapper { padding: 0; }
+    .cat-color-input::-webkit-color-swatch { border-radius: 50%; border: 2px solid rgba(0,0,0,0.12); }
+
+    .cat-name-input {
+      flex: 1; font-family: inherit; font-size: 14px; min-width: 0;
+      border: 1.5px solid var(--primary); border-radius: 6px;
+      padding: 5px 8px; outline: none; color: var(--on-surface);
+    }
+
+    .cat-edit-confirm {
+      width: 28px; height: 28px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; color: var(--primary); transition: background 0.15s;
+    }
+    .cat-edit-confirm:hover { background: var(--primary-light); }
+
+    .cat-edit-cancel {
+      width: 28px; height: 28px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; color: var(--subtle-text); transition: background 0.15s;
+    }
+    .cat-edit-cancel:hover { background: var(--background); }
+
+    .cat-name-fixed {
+      flex: 1; font-size: 14px; padding: 5px 4px;
+      color: var(--subtle-text); min-width: 0;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+
+    #cat-add-color {
+      width: 32px; height: 32px; border-radius: 50%; border: none;
+      cursor: pointer; padding: 0; background: none; flex-shrink: 0;
+    }
+    #cat-add-color::-webkit-color-swatch-wrapper { padding: 0; }
+    #cat-add-color::-webkit-color-swatch { border-radius: 50%; border: 2px solid rgba(0,0,0,0.12); }
+
+    /* 드래그 핸들 */
+    .cat-drag-handle {
+      display: flex; align-items: center;
+      padding: 0 6px 0 0;
+      cursor: grab; color: var(--border);
+      flex-shrink: 0; touch-action: none; user-select: none;
+    }
+    .cat-drag-handle:active { cursor: grabbing; }
+    .settings-cat-list { user-select: none; }
+    .settings-cat-item.is-dragging { opacity: 0.38; }
+    .cat-drag-placeholder {
+      border: 2px dashed var(--primary);
+      border-radius: 10px;
+      background: var(--primary-light);
+      list-style: none;
+    }
+
+    /* 스탬프 그리드 */
+    .stamp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .stamp-btn {
+      font-size: 26px; padding: 12px; border-radius: 12px;
+      border: 2px solid transparent; background: var(--background);
+      cursor: pointer; transition: all 0.15s;
+    }
+    .stamp-btn:hover  { background: var(--primary-light); }
+    .stamp-btn.selected { border-color: var(--primary); background: var(--primary-light); }
+
+    /* 데이터 버튼 */
+    .data-btn {
+      width: 100%; font-family: inherit; font-size: 14px; font-weight: 500;
+      padding: 12px 16px; border-radius: 10px; border: none; cursor: pointer;
+      text-align: left; background: var(--background); color: var(--on-surface);
+      transition: background 0.15s; margin-bottom: 8px; display: block;
+    }
+    .data-btn:hover { background: var(--border); }
+    .data-btn:last-child { margin-bottom: 0; }
+    .data-btn.danger { color: var(--danger); }
+    .data-btn.danger:hover { background: rgba(217, 48, 37, 0.08); }
+
+    /* ══════════════════════════════════════════════
+       Dropdown menu
+    ══════════════════════════════════════════════ */
+    .dropdown {
+      position: fixed;
+      background: var(--surface);
+      border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      padding: 4px 0;
+      z-index: 400;
+      min-width: 140px;
+    }
+    .dropdown button {
+      display: block;
+      width: 100%;
+      padding: 10px 16px;
+      text-align: left;
+      font-family: inherit;
+      font-size: 14px;
+      color: var(--on-surface);
+      background: none;
+      border: none;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .dropdown button:hover  { background: var(--background); }
+    .dropdown button.danger { color: var(--danger); }
+
+    /* ══════════════════════════════════════════════
+       Confirm / Scope dialog
+    ══════════════════════════════════════════════ */
+    .dialog-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.4);
+      z-index: 500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .dialog {
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 28px;
+      width: 340px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+    }
+
+    #dialog-message {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+
+    .dialog-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 20px;
+    }
+
+    .dialog-actions button {
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      padding: 9px 18px;
+      border-radius: 20px;
+      border: none;
+      cursor: pointer;
+      transition: background 0.15s;
+      background: transparent;
+      color: var(--subtle-text);
+    }
+    .dialog-actions button:hover  { background: var(--background); }
+    .dialog-actions button.danger { color: var(--danger); font-weight: 600; }
+
+    .scope-buttons { display: flex; flex-direction: column; margin-top: 16px; }
+    .scope-btn {
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      padding: 12px 4px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      text-align: left;
+      background: transparent;
+      color: var(--on-surface);
+      transition: background 0.15s;
+    }
+    .scope-btn:hover  { background: var(--background); }
+    .scope-btn.danger { color: var(--danger); }
+    #scope-cancel {
+      color: var(--subtle-text);
+      margin-top: 4px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* ══════════════════════════════════════════════
+       Snackbar
+    ══════════════════════════════════════════════ */
+    .snackbar {
+      position: fixed;
+      bottom: 24px;
+      left: calc(var(--sidebar-w) + 24px);
+      background: #323232;
+      color: white;
+      border-radius: 8px;
+      padding: 12px 16px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      z-index: 600;
+      opacity: 0;
+      transform: translateX(-12px);
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      pointer-events: none;
+      font-size: 13px;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+
+    .snackbar.show {
+      opacity: 1;
+      transform: translateX(0);
+      pointer-events: auto;
+    }
+
+    #snackbar-undo {
+      background: none;
+      border: none;
+      color: #8ab4f8;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+      padding: 0;
+    }
+
+    /* ══════════════════════════════════════════════
+       Ripple
+    ══════════════════════════════════════════════ */
+    .ripple {
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+      animation: ripple-out 0.55s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+    }
+
+    @keyframes ripple-out {
+      from { transform: scale(0); opacity: 1; }
+      to   { transform: scale(1); opacity: 0; }
+    }
+
+    /* ══════════════════════════════════════════════
+       Card animations
+    ══════════════════════════════════════════════ */
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes slideUp {
+      from { opacity: 1; transform: translateY(0); max-height: 120px; margin-bottom: 8px; }
+      to   { opacity: 0; transform: translateY(-8px); max-height: 0; margin-bottom: 0; }
+    }
+
+    .todo-card.removing {
+      animation: slideUp 200ms ease-in forwards;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    @keyframes bounce {
+      0%   { transform: scale(1); }
+      50%  { transform: scale(1.35); }
+      100% { transform: scale(1); }
+    }
+
+    .check-btn.checking { animation: bounce 300ms ease; }
+
+    /* ══════════════════════════════════════════════
+       Utility
+    ══════════════════════════════════════════════ */
+    .hidden { display: none !important; }
+
+    /* ══════════════════════════════════════════════
+       Responsive — 1100px 이하 (소형 데스크톱)
+    ══════════════════════════════════════════════ */
+    @media (max-width: 1100px) {
+      .panel-content               { padding: 28px 28px; max-width: 100% !important; }
+      .cal-layout                  { grid-template-columns: 1fr 300px; }
+    }
+
+    /* ══════════════════════════════════════════════
+       Responsive — 900px 이하 (태블릿 / 세로 화면)
+    ══════════════════════════════════════════════ */
+    @media (max-width: 900px) {
+      /* 앱 전체를 세로 스택으로 전환 */
+      #app { flex-direction: column; }
+
+      /* 사이드바 → 상단 수평 바 */
+      #sidebar {
+        width: 100%;
+        height: auto;
+        position: sticky;
+        top: 0;
+        flex-direction: row;
+        align-items: center;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        z-index: 50;
+      }
+
+      .sidebar-brand {
+        padding: 12px 16px;
+        border-bottom: none;
+        border-right: 1px solid var(--border);
+        flex-shrink: 0;
+      }
+      .brand-title { font-size: 16px; }
+      .brand-date  { display: none; }
+
+      /* 내비게이션 → 가로 스크롤 */
+      .sidebar-nav {
+        flex-direction: row;
+        padding: 8px 10px;
+        gap: 4px;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      .sidebar-nav::-webkit-scrollbar { display: none; }
+
+      .nav-item {
+        padding: 8px 12px;
+        border-radius: 8px;
+        white-space: nowrap;
+        font-size: 13px;
+        gap: 8px;
+      }
+
+      /* "+ 새 할 일" 버튼 → 사이드바 우측 끝에 컴팩트하게 */
+      .sidebar-footer {
+        padding: 8px 12px;
+        border-top: none;
+        border-left: 1px solid var(--border);
+        flex-shrink: 0;
+      }
+      .sidebar-add-btn {
+        padding: 9px 14px;
+        border-radius: 8px;
+        white-space: nowrap;
+        font-size: 13px;
+      }
+
+      /* 메인 영역 → body가 스크롤 담당 */
+      #main { height: auto; overflow-y: visible; }
+
+      /* 콘텐츠 패딩 축소 */
+      .panel-content { padding: 20px 16px; max-width: 100% !important; }
+
+      /* 캘린더: 단일 열로 */
+      .cal-layout              { grid-template-columns: 1fr; }
+      .day-panel-card          { position: static; }
+
+      /* 설정: 단일 열로 */
+      .settings-layout         { grid-template-columns: 1fr; }
+
+      /* 스낵바: 좌측 여백만 유지 */
+      .snackbar { left: 16px; bottom: 16px; }
+    }
+
+    /* ══════════════════════════════════════════════
+       Responsive — 600px 이하 (모바일)
+    ══════════════════════════════════════════════ */
+    @media (max-width: 600px) {
+
+      /* ── iOS/Android 탭 하이라이트 제거 ── */
+      button { -webkit-tap-highlight-color: transparent; }
+
+      /* ── 헤더 바: 브랜드 숨기고 탭 바 구조로 ── */
+      .sidebar-brand { display: none; }
+
+      .sidebar-nav {
+        flex: 1;
+        padding: 4px;
+        overflow-x: visible;
+      }
+
+      .nav-item {
+        flex: 1;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 7px 4px 5px;
+        gap: 2px;
+        font-size: 10px;
+        font-weight: 600;
+        border-radius: 6px;
+        white-space: normal;
+      }
+
+      .nav-item__icon { font-size: 20px; line-height: 1; }
+
+      /* ── "+ 새 할 일" → 둥근 아이콘 버튼 ── */
+      .sidebar-footer {
+        padding: 5px 10px;
+        border-left: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+      }
+
+      .sidebar-add-btn {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        padding: 0;
+        font-size: 22px;
+        gap: 0;
+        flex-shrink: 0;
+        box-shadow: none;
+      }
+
+      .sidebar-add-btn span:last-child { display: none; }
+
+      /* ── 패널 ── */
+      .panel-content   { padding: 16px 14px; }
+      .panel-header    { margin-bottom: 14px; }
+      .panel-header h1 { font-size: 20px; }
+
+      /* ── 진행률 섹션 ── */
+      #progress-section { padding: 12px 14px; margin-bottom: 12px; }
+      .progress-text    { font-size: 12px; }
+
+      /* ── Todo 카드 ── */
+      .todo-card  { padding: 12px 14px; gap: 10px; margin-bottom: 6px; }
+      .todo-title { font-size: 13px; }
+
+      /* ── 모달: 하단 슬라이드업 (bottom sheet) ── */
+      #todo-modal {
+        top: auto;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        max-width: 100%;
+        max-height: 92vh;
+        border-radius: 20px 20px 0 0;
+        padding: 0 20px max(28px, env(safe-area-inset-bottom));
+        transform: translateY(100%);
+        opacity: 1;
+        transition: transform 0.22s cubic-bezier(0.32, 0.72, 0, 1);
+        box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.14);
+      }
+
+      #todo-modal.is-open {
+        transform: translateY(0);
+        opacity: 1;
+      }
+
+      /* 드래그 핸들 */
+      #todo-modal::before {
+        content: '';
+        display: block;
+        width: 40px;
+        height: 4px;
+        background: var(--border);
+        border-radius: 2px;
+        margin: 12px auto 18px;
+      }
+
+      .modal-header { margin-bottom: 14px; }
+      .modal-close  { display: none; }
+
+      /* iOS 자동 확대 방지 (font-size < 16px 이면 포커스 시 확대됨) */
+      .sheet-input,
+      .sheet-textarea,
+      #cat-add-input,
+      .cat-name-input { font-size: 16px; }
+
+      /* ── 카테고리 칩 (모달 내) ── */
+      .chip { padding: 5px 12px; font-size: 12px; }
+
+      /* ── 반복 선택 ── */
+      .repeat-label  { font-size: 12px; }
+      .repeat-opt    { font-size: 11px; padding: 4px 10px; }
+
+      /* ── 모달 액션 버튼 ── */
+      .sheet-actions button { padding: 10px 16px; font-size: 13px; }
+
+      /* ── 다이얼로그 ── */
+      .dialog { width: calc(100vw - 32px); padding: 20px; }
+
+      /* ── 빈 상태 ── */
+      .empty-state { padding: 40px 20px; }
+      .empty-state__illustration { width: 110px; height: 110px; }
+      .empty-state__title   { font-size: 15px; }
+      .empty-state__message { font-size: 13px; }
+
+      /* ── 캘린더 ── */
+      .cal-card          { padding: 14px 10px; }
+      #cal-title         { font-size: 15px; }
+      .cal-cell          { min-height: 44px; padding: 3px 1px; }
+      .day-num           { width: 22px; height: 22px; font-size: 12px; }
+      .stamp-emoji       { font-size: 14px; margin-top: 1px; }
+      .mini-count        { font-size: 9px; }
+      .mini-progress     { margin-top: 2px; }
+      .cal-weekdays      { font-size: 11px; }
+
+      /* ── 설정 섹션 ── */
+      .settings-section { padding: 14px; }
+
+      /* ── 스낵바: 하단 좌우 꽉 채움 ── */
+      .snackbar {
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+        white-space: normal;
+      }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ── Sidebar ──────────────────────────────── -->
+  <aside id="sidebar">
+    <div class="sidebar-brand">
+      <span class="brand-title">오늘의 할일</span>
+      <span class="brand-date" id="today-date"></span>
+    </div>
+
+    <nav class="sidebar-nav" role="tablist" aria-label="메인 탭">
+      <button class="nav-item tab-item is-active"
+              data-tab="today"
+              role="tab" aria-selected="true" aria-controls="panel-today">
+        <span class="nav-item__icon" aria-hidden="true">📋</span>
+        <span>today</span>
+      </button>
+      <button class="nav-item tab-item"
+              data-tab="calendar"
+              role="tab" aria-selected="false" aria-controls="panel-calendar">
+        <span class="nav-item__icon" aria-hidden="true">📅</span>
+        <span>캘린더</span>
+      </button>
+      <button class="nav-item tab-item"
+              data-tab="settings"
+              role="tab" aria-selected="false" aria-controls="panel-settings">
+        <span class="nav-item__icon" aria-hidden="true">⚙️</span>
+        <span>설정</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <button class="sidebar-add-btn" id="fab" aria-label="할 일 추가">
+        <span aria-hidden="true">＋</span>
+        <span>새 할 일</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ── Main ─────────────────────────────────── -->
+  <main id="main">
+
+    <!-- 오늘 탭 -->
+    <section class="tab-panel" id="panel-today" role="tabpanel">
+      <div class="panel-content">
+        <div class="panel-header">
+          <h1>오늘의 할일</h1>
+        </div>
+
+        <div id="progress-section" class="hidden">
+          <div class="progress-text">
+            오늘 <span id="progress-done">0</span> / <span id="progress-total">0</span> 완료
+            (<span id="progress-pct">0</span>%)
+          </div>
+          <div class="progress-bar-bg">
+            <div id="progress-bar" class="progress-bar-fill"></div>
+          </div>
+          <div id="cat-progress-list" class="cat-progress-list"></div>
+        </div>
+
+        <div id="filter-chips" class="filter-chips hidden"></div>
+        <div id="today-list"></div>
+      </div>
+    </section>
+
+    <!-- 캘린더 탭 -->
+    <section class="tab-panel" id="panel-calendar" role="tabpanel">
+      <div class="panel-content" style="max-width:1060px">
+        <div class="panel-header">
+          <h1>캘린더</h1>
+        </div>
+
+        <div id="streak-banner" class="streak-banner hidden">
+          🔥 <span id="streak-count">0</span>일 연속 달성 중!
+        </div>
+
+        <div class="cal-layout">
+
+          <!-- 왼쪽: 달력 -->
+          <div class="cal-card">
+            <div class="calendar-nav">
+              <button class="calendar__nav-btn" id="cal-prev" aria-label="이전 달">‹</button>
+              <span id="cal-title"></span>
+              <button class="calendar__nav-btn" id="cal-next" aria-label="다음 달">›</button>
+            </div>
+
+            <div class="cal-weekdays">
+              <span>일</span><span>월</span><span>화</span><span>수</span>
+              <span>목</span><span>금</span><span>토</span>
+            </div>
+
+            <div id="cal-grid" class="cal-grid"></div>
+          </div>
+
+          <!-- 오른쪽: 날짜 상세 패널 -->
+          <div class="day-panel-card">
+            <div id="day-panel-placeholder" class="day-panel-placeholder">
+              <div class="day-panel-placeholder__icon">📅</div>
+              <p>날짜를 선택하면<br>할 일 목록이 표시됩니다</p>
+            </div>
+
+            <div id="day-panel" class="hidden">
+              <div class="day-panel-header">
+                <span id="day-panel-title"></span>
+                <button id="day-panel-add" type="button">+</button>
+              </div>
+              <div id="day-panel-list"></div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- 설정 탭 (renderSettingsTab()이 내용을 채움) -->
+    <section class="tab-panel" id="panel-settings" role="tabpanel"></section>
+
+  </main>
+</div><!-- /#app -->
+
+<!-- ── Dropdown menu ─────────────────────────── -->
+<div id="dropdown-menu" class="dropdown hidden">
+  <button data-action="edit">✏️ 수정</button>
+  <button data-action="delete" class="danger">🗑️ 삭제</button>
+</div>
+
+<!-- ── Confirm dialog ────────────────────────── -->
+<div id="confirm-dialog" class="dialog-overlay hidden">
+  <div class="dialog">
+    <p id="dialog-message">삭제하시겠어요?</p>
+    <div class="dialog-actions">
+      <button id="dialog-cancel"  type="button">취소</button>
+      <button id="dialog-confirm" type="button" class="danger">삭제</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Scope dialog (반복 일정 범위 선택) ──────── -->
+<div id="scope-dialog" class="dialog-overlay hidden">
+  <div class="dialog">
+    <p id="scope-dialog-title" style="font-size:16px;font-weight:600;color:var(--on-surface);"></p>
+    <div class="scope-buttons">
+      <button id="scope-this"   class="scope-btn" type="button">이 일정만</button>
+      <button id="scope-future" class="scope-btn" type="button">이 일정과 이후 일정</button>
+      <button id="scope-all"    class="scope-btn" type="button">전체 일정</button>
+      <button id="scope-cancel" class="scope-btn" type="button">취소</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Modal overlay ─────────────────────────── -->
+<div id="modal-overlay" class="modal-overlay hidden"></div>
+
+<!-- ── Todo modal (centered dialog) ─────────── -->
+<div id="todo-modal" class="hidden"
+     role="dialog" aria-modal="true" aria-labelledby="modal-sheet-title">
+  <div class="modal-header">
+    <h2 class="sheet-title" id="modal-sheet-title">새 할 일</h2>
+    <button class="modal-close" id="btn-cancel-x" type="button" aria-label="닫기">✕</button>
+  </div>
+
+  <input id="todo-title" class="sheet-input" type="text"
+         placeholder="할 일을 입력하세요" autocomplete="off" />
+
+  <div class="category-chips" id="category-chips"></div>
+
+  <textarea id="todo-memo" class="sheet-textarea"
+            placeholder="메모 추가 (선택사항)" rows="3"></textarea>
+
+  <div class="repeat-selector" id="repeat-selector">
+    <span class="repeat-label">반복</span>
+    <div class="repeat-options" id="repeat-options">
+      <button type="button" class="repeat-opt is-selected" data-repeat="none">없음</button>
+      <button type="button" class="repeat-opt" data-repeat="daily">매일</button>
+      <button type="button" class="repeat-opt" data-repeat="weekly">매주</button>
+      <button type="button" class="repeat-opt" data-repeat="monthly">매월</button>
+      <button type="button" class="repeat-opt" data-repeat="yearly">매년</button>
+    </div>
+  </div>
+
+  <div class="sheet-actions">
+    <button id="btn-cancel" type="button">취소</button>
+    <button id="btn-save"   type="button" class="primary">추가</button>
+  </div>
+</div>
+
+<!-- ── 스낵바 ─────────────────────────────────── -->
+<div id="snackbar" class="snackbar" role="status" aria-live="polite">
+  <span id="snackbar-msg"></span>
+  <button id="snackbar-undo" class="hidden" type="button">실행 취소</button>
+</div>
+
+<script>
+'use strict';
+
+/* ──────────────────────────────────────────────────
+   Constants
+────────────────────────────────────────────────── */
+const KO_MONTHS    = ['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
+const KO_DAYS_FULL = ['일요일','월요일','화요일','수요일','목요일','금요일','토요일'];
+const KO_DAYS_SHORT= ['일','월','화','수','목','금','토'];
+
+/* ──────────────────────────────────────────────────
+   Category colors & defaults
+────────────────────────────────────────────────── */
+const CAT_COLORS = {
+  '업무':  '#1A73E8',
+  '개인':  '#34A853',
+  '공부':  '#FA7B17',
+  '기타':  '#9AA0A6',
+  'custom':'#A142F4',
+};
+const DEFAULT_CATEGORIES = ['업무', '개인', '공부', '기타'];
+const DEFAULT_SETTINGS   = { stampEmoji: '⭐' };
+
+/* ──────────────────────────────────────────────────
+   Global state
+────────────────────────────────────────────────── */
+let todos      = [];
+let categories = [];
+let settings   = {};
+let catColors     = {};
+let filterCategory = null;
+
+/* ──────────────────────────────────────────────────
+   Utility
+────────────────────────────────────────────────── */
+function getDateStr(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function getTodayStr() { return getDateStr(new Date()); }
+
+function getCategoryColor(name) {
+  return catColors[name] || CAT_COLORS[name] || CAT_COLORS['custom'];
+}
+
+/* ──────────────────────────────────────────────────
+   Repeat schedule generation
+────────────────────────────────────────────────── */
+function generateRepeatDates(startDateStr, cfg) {
+  const { type, days, monthDay, endType, endDate, endCount } = cfg;
+  if (type === 'none') return [startDateStr];
+
+  const dates  = [startDateStr];
+  const start  = new Date(startDateStr + 'T00:00:00');
+  const limit  = new Date(start);
+  limit.setFullYear(limit.getFullYear() + 1);
+
+  if (endType === 'date' && endDate) {
+    const ed = new Date(endDate + 'T00:00:00');
+    if (ed < limit) limit.setTime(ed.getTime());
+  }
+
+  const maxCount = (endType === 'count' && endCount > 0) ? endCount : 9999;
+  const cur = new Date(start);
+  cur.setDate(cur.getDate() + 1);
+
+  while (cur <= limit && dates.length < maxCount) {
+    let matches = false;
+
+    if (type === 'daily') {
+      matches = true;
+    } else if (type === 'weekly') {
+      const activeDays = days.length > 0 ? days : [start.getDay()];
+      matches = activeDays.includes(cur.getDay());
+    } else if (type === 'monthly') {
+      const targetDay = monthDay !== null ? monthDay : start.getDate();
+      matches = cur.getDate() === targetDay;
+    } else if (type === 'yearly') {
+      matches = cur.getMonth() === start.getMonth() && cur.getDate() === start.getDate();
+    }
+
+    if (matches) dates.push(getDateStr(cur));
+    cur.setDate(cur.getDate() + 1);
+  }
+
+  return dates;
+}
+
+function createRepeatTodos(baseTitle, category, memo, repeat, startDate) {
+  const groupId = crypto.randomUUID();
+  const dates   = generateRepeatDates(startDate, repeat);
+  const now     = new Date().toISOString();
+
+  return dates.map(date => ({
+    id:            crypto.randomUUID(),
+    title:         baseTitle,
+    category,
+    memo,
+    completed:     false,
+    completedAt:   null,
+    createdAt:     now,
+    date,
+    repeat:        { ...repeat },
+    repeatGroupId: groupId,
+    isException:   false,
+  }));
+}
+
+/* ──────────────────────────────────────────────────
+   LocalStorage
+────────────────────────────────────────────────── */
+function loadTodos() {
+  try { const raw = localStorage.getItem('todos'); return raw ? JSON.parse(raw) : []; }
+  catch { return []; }
+}
+
+function loadCategories() {
+  try {
+    const raw    = localStorage.getItem('categories');
+    const parsed = raw ? JSON.parse(raw) : null;
+    return (Array.isArray(parsed) && parsed.length) ? parsed : [...DEFAULT_CATEGORIES];
+  } catch { return [...DEFAULT_CATEGORIES]; }
+}
+
+function loadSettings() {
+  try {
+    const raw = localStorage.getItem('settings');
+    return raw ? { ...DEFAULT_SETTINGS, ...JSON.parse(raw) } : { ...DEFAULT_SETTINGS };
+  } catch { return { ...DEFAULT_SETTINGS }; }
+}
+
+function loadCatColors() {
+  try { const raw = localStorage.getItem('catColors'); return (raw ? JSON.parse(raw) : null) || {}; }
+  catch { return {}; }
+}
+
+function saveCatColors(data) {
+  catColors = data;
+  localStorage.setItem('catColors', JSON.stringify(data));
+}
+
+function saveTodos(data) {
+  todos = data;
+  localStorage.setItem('todos', JSON.stringify(data));
+}
+
+function saveCategories(data) {
+  categories = data;
+  localStorage.setItem('categories', JSON.stringify(data));
+}
+
+function saveSettings(data) {
+  settings = data;
+  localStorage.setItem('settings', JSON.stringify(data));
+}
+
+/* ──────────────────────────────────────────────────
+   App init
+────────────────────────────────────────────────── */
+function initApp() {
+  todos      = loadTodos();
+  categories = loadCategories();
+  settings   = loadSettings();
+  catColors  = loadCatColors();
+
+  if (!localStorage.getItem('categories')) saveCategories(categories);
+  if (!localStorage.getItem('settings'))   saveSettings(settings);
+
+  const lastMonth = localStorage.getItem('lastViewedMonth');
+  if (lastMonth) {
+    const [y, m] = lastMonth.split('-').map(Number);
+    if (!isNaN(y) && m >= 0 && m <= 11) {
+      currentCalYear  = y;
+      currentCalMonth = m;
+    }
+  }
+
+  document.getElementById('today-list')
+    .addEventListener('click', handleTodoAction);
+  document.getElementById('day-panel-list')
+    .addEventListener('click', handleTodoAction);
+
+  renderTodayList();
+}
+
+/* ──────────────────────────────────────────────────
+   App Bar — today's date
+────────────────────────────────────────────────── */
+const today = new Date();
+document.getElementById('today-date').textContent =
+  `${KO_MONTHS[today.getMonth()]} ${today.getDate()}일 ${KO_DAYS_FULL[today.getDay()]}`;
+
+/* ──────────────────────────────────────────────────
+   Ripple helper
+────────────────────────────────────────────────── */
+function spawnRipple(el, e, color) {
+  const rect = el.getBoundingClientRect();
+  const size = Math.max(rect.width, rect.height) * 2.8;
+  const x    = e.clientX - rect.left - size / 2;
+  const y    = e.clientY - rect.top  - size / 2;
+
+  const r = document.createElement('span');
+  r.className = 'ripple';
+  r.style.cssText = `width:${size}px;height:${size}px;left:${x}px;top:${y}px;background:${color};`;
+  el.appendChild(r);
+  r.addEventListener('animationend', () => r.remove(), { once: true });
+}
+
+/* ──────────────────────────────────────────────────
+   Tab switching
+────────────────────────────────────────────────── */
+const tabItems  = document.querySelectorAll('.tab-item');
+let   activeTab = 'today';
+let   locked    = false;
+const ANIM_MS   = 220;
+
+(function initFirstPanel() {
+  const p = document.getElementById('panel-today');
+  p.classList.add('is-active');
+  requestAnimationFrame(() => p.classList.add('is-visible'));
+})();
+
+function switchTab(next) {
+  if (next === activeTab || locked) return;
+  locked = true;
+
+  tabItems.forEach(btn => {
+    const hit = btn.dataset.tab === next;
+    btn.classList.toggle('is-active', hit);
+    btn.setAttribute('aria-selected', hit ? 'true' : 'false');
+  });
+
+  const prevPanel = document.getElementById(`panel-${activeTab}`);
+  const nextPanel = document.getElementById(`panel-${next}`);
+
+  prevPanel.classList.remove('is-visible');
+
+  setTimeout(() => {
+    prevPanel.classList.remove('is-active');
+    nextPanel.classList.add('is-active');
+
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      nextPanel.classList.add('is-visible');
+      activeTab = next;
+      locked    = false;
+      if (next === 'calendar') { renderCalendar(); calcStreak(); }
+      if (next === 'settings') { renderSettingsTab(); }
+    }));
+  }, ANIM_MS);
+}
+
+tabItems.forEach(btn => {
+  btn.addEventListener('click', e => {
+    spawnRipple(btn, e, 'rgba(26,115,232,0.12)');
+    switchTab(btn.dataset.tab);
+  });
+});
+
+/* ──────────────────────────────────────────────────
+   FAB (sidebar button)
+────────────────────────────────────────────────── */
+document.getElementById('fab').addEventListener('click', e => {
+  modalTargetDate = null;
+  spawnRipple(e.currentTarget, e, 'rgba(255,255,255,0.38)');
+  openModal();
+});
+
+/* ──────────────────────────────────────────────────
+   Calendar
+────────────────────────────────────────────────── */
+let currentCalYear  = today.getFullYear();
+let currentCalMonth = today.getMonth();
+let selectedCalDate = null;
+
+function renderCalendar() {
+  document.getElementById('cal-title').textContent =
+    `${currentCalYear}년 ${KO_MONTHS[currentCalMonth]}`;
+
+  const grid        = document.getElementById('cal-grid');
+  grid.innerHTML    = '';
+  const firstDow    = new Date(currentCalYear, currentCalMonth, 1).getDay();
+  const daysInMonth = new Date(currentCalYear, currentCalMonth + 1, 0).getDate();
+  const prevDays    = new Date(currentCalYear, currentCalMonth, 0).getDate();
+
+  for (let i = firstDow - 1; i >= 0; i--) {
+    grid.appendChild(makeCalCell(prevDays - i, true, null));
+  }
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const mm      = String(currentCalMonth + 1).padStart(2, '0');
+    const dd      = String(d).padStart(2, '0');
+    const dateStr = `${currentCalYear}-${mm}-${dd}`;
+    const isToday = (
+      currentCalYear  === today.getFullYear() &&
+      currentCalMonth === today.getMonth()    &&
+      d               === today.getDate()
+    );
+    const cell = makeCalCell(d, false, dateStr, isToday);
+    if (selectedCalDate === dateStr) cell.classList.add('selected-day');
+    grid.appendChild(cell);
+  }
+
+  const remainder = (firstDow + daysInMonth) % 7;
+  if (remainder !== 0) {
+    for (let d = 1; d <= 7 - remainder; d++) {
+      grid.appendChild(makeCalCell(d, true, null));
+    }
+  }
+}
+
+function makeCalCell(day, isOtherMonth, dateStr, isToday) {
+  const cell = document.createElement('div');
+  cell.className = 'cal-cell' +
+    (isOtherMonth ? ' other-month' : '') +
+    (isToday      ? ' today'       : '');
+
+  const dayNum = document.createElement('span');
+  dayNum.className   = 'day-num';
+  dayNum.textContent = day;
+  cell.appendChild(dayNum);
+
+  if (!isOtherMonth && dateStr) {
+    const dayTodos = todos.filter(t => t.date === dateStr);
+    if (dayTodos.length > 0) {
+      const done    = dayTodos.filter(t => t.completed).length;
+      const allDone = done === dayTodos.length;
+      if (allDone) {
+        cell.classList.add('stamped');
+        const stamp = document.createElement('span');
+        stamp.className   = 'stamp-emoji';
+        stamp.textContent = settings.stampEmoji || '⭐';
+        cell.appendChild(stamp);
+      } else {
+        const bar  = document.createElement('div');
+        bar.className = 'mini-progress';
+        const fill = document.createElement('div');
+        fill.className   = 'mini-progress-fill';
+        fill.style.width = Math.round((done / dayTodos.length) * 100) + '%';
+        bar.appendChild(fill);
+        cell.appendChild(bar);
+        const cnt = document.createElement('span');
+        cnt.className   = 'mini-count';
+        cnt.textContent = `${done}/${dayTodos.length}`;
+        cell.appendChild(cnt);
+      }
+    }
+    cell.addEventListener('click', () => showDayPanel(dateStr));
+  }
+
+  return cell;
+}
+
+function showDayPanel(dateStr) {
+  selectedCalDate = dateStr;
+  renderCalendar();
+
+  const d      = new Date(dateStr + 'T00:00:00');
+  const month  = d.getMonth() + 1;
+  const dayN   = d.getDate();
+  const dowStr = KO_DAYS_SHORT[d.getDay()];
+  document.getElementById('day-panel-title').textContent = `${month}월 ${dayN}일 (${dowStr})`;
+
+  renderDayPanelList(dateStr);
+
+  // 데스크톱: placeholder 숨기고 패널 표시
+  const placeholder = document.getElementById('day-panel-placeholder');
+  if (placeholder) placeholder.classList.add('hidden');
+  document.getElementById('day-panel').classList.remove('hidden');
+}
+
+function hideDayPanel() {
+  document.getElementById('day-panel').classList.add('hidden');
+  const placeholder = document.getElementById('day-panel-placeholder');
+  if (placeholder) placeholder.classList.remove('hidden');
+}
+
+function renderDayPanelList(dateStr) {
+  const container = document.getElementById('day-panel-list');
+  const dayTodos  = todos.filter(t => t.date === dateStr);
+
+  if (dayTodos.length === 0) {
+    container.innerHTML =
+      `<p style="text-align:center;color:var(--subtle-text);padding:20px 0;font-size:13px;">할 일이 없어요</p>`;
+    return;
+  }
+
+  const sorted = [
+    ...dayTodos.filter(t => !t.completed).sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+    ...dayTodos.filter(t =>  t.completed).sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+  ];
+  container.innerHTML = sorted.map(t => {
+    const color = getCategoryColor(t.category);
+    const bg    = color + '22';
+    return `
+      <div class="todo-card${t.completed ? ' is-done' : ''}" data-id="${t.id}">
+        <button class="check-btn${t.completed ? ' checked' : ''}"
+                data-action="toggle" data-id="${t.id}" type="button"
+                role="checkbox" aria-checked="${t.completed}"
+                aria-label="${t.completed ? '완료됨, 클릭하여 취소' : '완료 표시'}">
+          ${t.completed ? '✓' : ''}
+        </button>
+        <div class="todo-body">
+          <span class="todo-title${t.completed ? ' done' : ''}">${escHtml(t.title)}</span>
+          <span class="category-chip-sm"
+                style="color:${color};background:${bg}">${escHtml(t.category)}</span>
+        </div>
+        <button class="more-btn" data-action="more" data-id="${t.id}" type="button"
+                aria-label="더보기">⋮</button>
+      </div>`;
+  }).join('');
+}
+
+function calcStreak() {
+  let streak = 0;
+  const cur  = new Date(today);
+  for (let i = 0; i < 365; i++) {
+    const dateStr  = getDateStr(cur);
+    const dayTodos = todos.filter(t => t.date === dateStr);
+    if (dayTodos.length === 0) {
+      // 할 일 없는 날은 스킵
+    } else if (dayTodos.every(t => t.completed)) {
+      streak++;
+    } else {
+      break;
+    }
+    cur.setDate(cur.getDate() - 1);
+  }
+  const banner = document.getElementById('streak-banner');
+  if (streak > 0) {
+    document.getElementById('streak-count').textContent = streak;
+    banner.classList.remove('hidden');
+  } else {
+    banner.classList.add('hidden');
+  }
+}
+
+function refreshCalendarIfActive() {
+  if (activeTab === 'calendar') {
+    renderCalendar();
+    calcStreak();
+    if (selectedCalDate) renderDayPanelList(selectedCalDate);
+  }
+}
+
+document.getElementById('cal-prev').addEventListener('click', e => {
+  spawnRipple(e.currentTarget, e, 'rgba(0,0,0,0.08)');
+  currentCalMonth--;
+  if (currentCalMonth < 0) { currentCalMonth = 11; currentCalYear--; }
+  localStorage.setItem('lastViewedMonth', `${currentCalYear}-${currentCalMonth}`);
+  selectedCalDate = null;
+  hideDayPanel();
+  renderCalendar();
+});
+
+document.getElementById('cal-next').addEventListener('click', e => {
+  spawnRipple(e.currentTarget, e, 'rgba(0,0,0,0.08)');
+  currentCalMonth++;
+  if (currentCalMonth > 11) { currentCalMonth = 0; currentCalYear++; }
+  localStorage.setItem('lastViewedMonth', `${currentCalYear}-${currentCalMonth}`);
+  selectedCalDate = null;
+  hideDayPanel();
+  renderCalendar();
+});
+
+document.getElementById('day-panel-add').addEventListener('click', () => {
+  openModalForDate(selectedCalDate);
+});
+
+/* ──────────────────────────────────────────────────
+   HTML escape
+────────────────────────────────────────────────── */
+function escHtml(s) {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/* ──────────────────────────────────────────────────
+   Modal state
+────────────────────────────────────────────────── */
+let selectedCategory = '개인';
+let editingId        = null;
+let currentMenuId    = null;
+let editScope        = 'this';
+let modalTargetDate  = null;
+let repeatConfig = {
+  type: 'none', days: [], monthDay: null,
+  monthWeek: null, endType: 'none', endDate: null, endCount: null,
+};
+
+/* ──────────────────────────────────────────────────
+   Category chips (모달 내)
+────────────────────────────────────────────────── */
+function renderCategoryChips() {
+  const container = document.getElementById('category-chips');
+  container.innerHTML = '';
+  categories.forEach(cat => {
+    const color = getCategoryColor(cat);
+    const btn   = document.createElement('button');
+    btn.type      = 'button';
+    btn.className = 'chip';
+    btn.textContent = cat;
+    if (cat === selectedCategory) {
+      btn.style.cssText = `background:${color};border-color:${color};color:#fff;`;
+    } else {
+      btn.style.cssText = `background:#fff;border-color:${color};color:${color};`;
+    }
+    btn.addEventListener('click', () => {
+      selectedCategory = cat;
+      renderCategoryChips();
+    });
+    container.appendChild(btn);
+  });
+}
+
+/* ──────────────────────────────────────────────────
+   Repeat selector
+────────────────────────────────────────────────── */
+function renderRepeatSelector() {
+  document.querySelectorAll('.repeat-opt').forEach(btn => {
+    btn.classList.toggle('is-selected', btn.dataset.repeat === repeatConfig.type);
+  });
+}
+
+document.getElementById('repeat-options').addEventListener('click', e => {
+  const btn = e.target.closest('.repeat-opt');
+  if (!btn) return;
+  repeatConfig.type = btn.dataset.repeat;
+  renderRepeatSelector();
+});
+
+/* ──────────────────────────────────────────────────
+   Modal open / close  (scale animation — 데스크톱)
+────────────────────────────────────────────────── */
+function openModal() {
+  selectedCategory = '개인';
+  repeatConfig = { type:'none', days:[], monthDay:null, monthWeek:null, endType:'none', endDate:null, endCount:null };
+  document.getElementById('todo-title').value = '';
+  document.getElementById('todo-memo').value  = '';
+  document.getElementById('repeat-selector').style.display = '';
+  renderCategoryChips();
+  renderRepeatSelector();
+
+  const overlay = document.getElementById('modal-overlay');
+  const modal   = document.getElementById('todo-modal');
+  overlay.classList.remove('hidden');
+  modal.classList.remove('hidden');
+
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    modal.classList.add('is-open');
+    document.getElementById('todo-title').focus();
+  }));
+}
+
+function closeModal() {
+  const modal   = document.getElementById('todo-modal');
+  const overlay = document.getElementById('modal-overlay');
+  modal.classList.remove('is-open');
+  setTimeout(() => {
+    modal.classList.add('hidden');
+    overlay.classList.add('hidden');
+    editingId       = null;
+    editScope       = 'this';
+    modalTargetDate = null;
+    repeatConfig = { type:'none', days:[], monthDay:null, monthWeek:null, endType:'none', endDate:null, endCount:null };
+    document.querySelector('#todo-modal .sheet-title').textContent = '새 할 일';
+    document.getElementById('btn-save').textContent = '추가';
+  }, 200);
+}
+
+/* ──────────────────────────────────────────────────
+   특정 날짜로 할 일 추가 (day panel용)
+────────────────────────────────────────────────── */
+function openModalForDate(dateStr) {
+  modalTargetDate = dateStr;
+  openModal();
+  const d = new Date(dateStr + 'T00:00:00');
+  document.querySelector('#todo-modal .sheet-title').textContent =
+    `${d.getMonth() + 1}월 ${d.getDate()}일 할 일 추가`;
+}
+
+/* ──────────────────────────────────────────────────
+   Save todo
+────────────────────────────────────────────────── */
+function saveTodo() {
+  const titleEl = document.getElementById('todo-title');
+  const title   = titleEl.value.trim();
+  if (!title) { titleEl.focus(); return; }
+
+  if (editingId) {
+    const todo = todos.find(t => t.id === editingId);
+    if (todo) {
+      const newTitle    = title;
+      const newCategory = selectedCategory;
+      const newMemo     = document.getElementById('todo-memo').value.trim();
+
+      if (todo.repeatGroupId && editScope !== 'this') {
+        const targets = editScope === 'all'
+          ? todos.filter(t => t.repeatGroupId === todo.repeatGroupId)
+          : todos.filter(t => t.repeatGroupId === todo.repeatGroupId && t.date >= todo.date);
+        targets.forEach(t => { t.title = newTitle; t.category = newCategory; t.memo = newMemo; });
+      } else {
+        todo.title    = newTitle;
+        todo.category = newCategory;
+        todo.memo     = newMemo;
+        if (todo.repeatGroupId) todo.isException = true;
+      }
+    }
+  } else {
+    if (repeatConfig.type !== 'none') {
+      const newTodos = createRepeatTodos(
+        title, selectedCategory,
+        document.getElementById('todo-memo').value.trim(),
+        { ...repeatConfig }, getTodayStr()
+      );
+      todos.push(...newTodos);
+    } else {
+      todos.push({
+        id:            crypto.randomUUID(),
+        title,
+        category:      selectedCategory,
+        memo:          document.getElementById('todo-memo').value.trim(),
+        completed:     false,
+        completedAt:   null,
+        createdAt:     new Date().toISOString(),
+        date:          modalTargetDate || getTodayStr(),
+        repeat: {
+          type: 'none', days: [], monthDay: null,
+          monthWeek: null, endType: 'none', endDate: null, endCount: null,
+        },
+        repeatGroupId: null,
+        isException:   false,
+      });
+    }
+  }
+
+  const wasAdding = !editingId;
+  saveTodos(todos);
+  closeModal();
+  renderTodayList();
+  refreshCalendarIfActive();
+  if (wasAdding) showSnackbar('할 일이 추가되었어요 ✓');
+}
+
+/* ──────────────────────────────────────────────────
+   Toggle complete
+────────────────────────────────────────────────── */
+function toggleTodo(id) {
+  const todo = todos.find(t => t.id === id);
+  if (!todo) return;
+  const checkBtn = document.querySelector(`.check-btn[data-id="${id}"]`);
+  todo.completed   = !todo.completed;
+  todo.completedAt = todo.completed ? new Date().toISOString() : null;
+  saveTodos(todos);
+
+  if (todo.completed && checkBtn) {
+    checkBtn.classList.add('checking');
+    checkBtn.addEventListener('animationend', () => {
+      renderTodayList();
+      refreshCalendarIfActive();
+      showSnackbar('완료! 👏');
+    }, { once: true });
+  } else {
+    renderTodayList();
+    refreshCalendarIfActive();
+  }
+}
+
+/* ──────────────────────────────────────────────────
+   Event delegation
+────────────────────────────────────────────────── */
+function handleTodoAction(e) {
+  const btn = e.target.closest('[data-action]');
+  if (!btn) return;
+  const { action, id } = btn.dataset;
+  if (action === 'toggle') toggleTodo(id);
+  else if (action === 'more') showMoreMenu(id, e);
+}
+
+/* ──────────────────────────────────────────────────
+   Filter chips
+────────────────────────────────────────────────── */
+function renderFilterChips() {
+  const container  = document.getElementById('filter-chips');
+  const todayStr   = getTodayStr();
+  const todayTodos = todos.filter(t => t.date === todayStr);
+  const catsToday  = categories.filter(c => todayTodos.some(t => t.category === c));
+
+  if (filterCategory && !catsToday.includes(filterCategory)) filterCategory = null;
+
+  if (catsToday.length < 2) {
+    container.classList.add('hidden');
+    return;
+  }
+
+  container.classList.remove('hidden');
+  container.innerHTML = '';
+
+  const allChip = document.createElement('button');
+  allChip.type = 'button';
+  allChip.className = 'filter-chip';
+  allChip.textContent = '전체';
+  if (filterCategory === null) {
+    allChip.style.cssText = 'background:var(--primary);border-color:var(--primary);color:white;';
+  }
+  allChip.addEventListener('click', () => {
+    filterCategory = null;
+    renderFilterChips();
+    renderTodayList();
+  });
+  container.appendChild(allChip);
+
+  catsToday.forEach(cat => {
+    const color = getCategoryColor(cat);
+    const chip  = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'filter-chip';
+    chip.textContent = cat;
+    if (filterCategory === cat) {
+      chip.style.cssText = `background:${color};border-color:${color};color:#fff;`;
+    } else {
+      chip.style.cssText = `border-color:${color};color:${color};`;
+    }
+    chip.addEventListener('click', () => {
+      filterCategory = cat;
+      renderFilterChips();
+      renderTodayList();
+    });
+    container.appendChild(chip);
+  });
+}
+
+/* ──────────────────────────────────────────────────
+   Render today's list
+────────────────────────────────────────────────── */
+const EMPTY_SVG = `<svg class="empty-state__illustration" viewBox="0 0 148 148" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <ellipse cx="74" cy="134" rx="44" ry="6" fill="#DADCE0" opacity="0.55"/>
+  <rect x="20" y="28" width="100" height="100" rx="10" fill="#E8F0FE"/>
+  <rect x="20" y="28" width="100" height="100" rx="10" stroke="#C5D3F5" stroke-width="1.5"/>
+  <rect x="46" y="20" width="56" height="20" rx="6" fill="#BDD0F8"/>
+  <rect x="61" y="16" width="26" height="14" rx="7" fill="#1A73E8"/>
+  <rect x="35" y="54" width="70" height="7" rx="3.5" fill="#C5D5F8"/>
+  <rect x="35" y="70" width="54" height="7" rx="3.5" fill="#C5D5F8"/>
+  <rect x="35" y="86" width="62" height="7" rx="3.5" fill="#C5D5F8"/>
+  <rect x="35" y="102" width="44" height="7" rx="3.5" fill="#C5D5F8"/>
+  <circle cx="30" cy="57.5" r="5" fill="#A8BFEE"/>
+  <circle cx="30" cy="73.5" r="5" fill="#A8BFEE"/>
+  <circle cx="30" cy="89.5" r="5" fill="#A8BFEE"/>
+  <circle cx="30" cy="105.5" r="5" fill="#A8BFEE"/>
+  <circle cx="108" cy="112" r="15" fill="#1A73E8"/>
+  <line x1="108" y1="106" x2="108" y2="118" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="102" y1="112" x2="114" y2="112" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+</svg>`;
+
+function renderTodayList() {
+  const container  = document.getElementById('today-list');
+  const todayStr   = getTodayStr();
+  const todayTodos = todos.filter(t => t.date === todayStr);
+
+  updateProgressBar();
+  renderFilterChips();
+
+  if (todayTodos.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        ${EMPTY_SVG}
+        <p class="empty-state__title">오늘의 할 일이 없어요</p>
+        <p class="empty-state__message">사이드바의 + 버튼으로 새로운 할 일을<br>추가해보세요</p>
+      </div>`;
+    return;
+  }
+
+  const displayTodos = filterCategory
+    ? todayTodos.filter(t => t.category === filterCategory)
+    : todayTodos;
+
+  if (displayTodos.length === 0) {
+    container.innerHTML =
+      `<p style="text-align:center;color:var(--subtle-text);padding:40px 0;font-size:13px;">
+        이 카테고리에 할 일이 없어요
+      </p>`;
+    return;
+  }
+
+  const sorted = [
+    ...displayTodos.filter(t => !t.completed).sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+    ...displayTodos.filter(t =>  t.completed).sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+  ];
+
+  container.innerHTML = sorted.map(t => {
+    const color = getCategoryColor(t.category);
+    const bg    = color + '22';
+    return `
+      <div class="todo-card${t.completed ? ' is-done' : ''}" data-id="${t.id}">
+        <button class="check-btn${t.completed ? ' checked' : ''}"
+                data-action="toggle" data-id="${t.id}" type="button"
+                role="checkbox" aria-checked="${t.completed}"
+                aria-label="${t.completed ? '완료됨, 클릭하여 취소' : '완료 표시'}">
+          ${t.completed ? '✓' : ''}
+        </button>
+        <div class="todo-body">
+          <span class="todo-title${t.completed ? ' done' : ''}">${escHtml(t.title)}</span>
+          <span class="category-chip-sm"
+                style="color:${color};background:${bg}">${escHtml(t.category)}</span>
+        </div>
+        <button class="more-btn" data-action="more" data-id="${t.id}" type="button"
+                aria-label="더보기">⋮</button>
+      </div>`;
+  }).join('');
+}
+
+/* ── 모달 버튼 이벤트 ── */
+document.getElementById('modal-overlay').addEventListener('click', closeModal);
+document.getElementById('btn-cancel').addEventListener('click', closeModal);
+document.getElementById('btn-cancel-x').addEventListener('click', closeModal);
+document.getElementById('btn-save').addEventListener('click', saveTodo);
+
+/* ──────────────────────────────────────────────────
+   Dropdown
+────────────────────────────────────────────────── */
+function closeDropdown() {
+  document.getElementById('dropdown-menu').classList.add('hidden');
+  currentMenuId = null;
+}
+
+function showMoreMenu(id, e) {
+  const menu = document.getElementById('dropdown-menu');
+
+  if (!menu.classList.contains('hidden') && currentMenuId === id) {
+    closeDropdown();
+    return;
+  }
+
+  currentMenuId = id;
+  const btn  = e.target.closest('.more-btn');
+  const rect = btn.getBoundingClientRect();
+  const menuW = 150;
+  const menuH = 96;
+
+  let top  = rect.bottom + 4;
+  let left = rect.right - menuW;
+
+  if (top + menuH > window.innerHeight) top = rect.top - menuH - 4;
+  if (left < 8) left = 8;
+  if (left + menuW > window.innerWidth - 8) left = window.innerWidth - menuW - 8;
+
+  menu.style.top  = top  + 'px';
+  menu.style.left = left + 'px';
+  menu.classList.remove('hidden');
+
+  setTimeout(() => {
+    document.addEventListener('click', closeDropdown, { once: true });
+  }, 0);
+}
+
+document.getElementById('dropdown-menu').addEventListener('click', e => {
+  const btn = e.target.closest('[data-action]');
+  if (!btn) return;
+  const id = currentMenuId;
+  closeDropdown();
+  if (btn.dataset.action === 'edit')   openEditModal(id);
+  else if (btn.dataset.action === 'delete') confirmDelete(id);
+});
+
+/* ──────────────────────────────────────────────────
+   Edit modal
+────────────────────────────────────────────────── */
+function openEditModal(id) {
+  const todo = todos.find(t => t.id === id);
+  if (!todo) return;
+
+  if (todo.repeatGroupId) {
+    showRepeatScopeDialog('edit', id, scope => {
+      editScope = scope;
+      _doOpenEditModal(id);
+    });
+  } else {
+    editScope = 'this';
+    _doOpenEditModal(id);
+  }
+}
+
+function _doOpenEditModal(id) {
+  const todo = todos.find(t => t.id === id);
+  if (!todo) return;
+
+  editingId        = id;
+  selectedCategory = todo.category;
+
+  document.getElementById('todo-title').value = todo.title;
+  document.getElementById('todo-memo').value  = todo.memo || '';
+  document.querySelector('#todo-modal .sheet-title').textContent = '할 일 수정';
+  document.getElementById('btn-save').textContent = '저장';
+  document.getElementById('repeat-selector').style.display = 'none';
+
+  renderCategoryChips();
+
+  const overlay = document.getElementById('modal-overlay');
+  const modal   = document.getElementById('todo-modal');
+  overlay.classList.remove('hidden');
+  modal.classList.remove('hidden');
+
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    modal.classList.add('is-open');
+    document.getElementById('todo-title').focus();
+  }));
+}
+
+/* ──────────────────────────────────────────────────
+   Delete
+────────────────────────────────────────────────── */
+function deleteTodo(id) {
+  const deletedTodo = todos.find(t => t.id === id);
+  if (!deletedTodo) return;
+  const card = document.querySelector(`.todo-card[data-id="${id}"]`);
+
+  function doDelete() {
+    todos = todos.filter(t => t.id !== id);
+    saveTodos(todos);
+    renderTodayList();
+    refreshCalendarIfActive();
+    showSnackbar('삭제되었어요', () => {
+      todos.push(deletedTodo);
+      saveTodos(todos);
+      renderTodayList();
+      refreshCalendarIfActive();
+    });
+  }
+
+  if (card) {
+    card.classList.add('removing');
+    card.addEventListener('animationend', doDelete, { once: true });
+  } else {
+    doDelete();
+  }
+}
+
+function confirmDelete(id) {
+  const todo = todos.find(t => t.id === id);
+  if (!todo) return;
+
+  if (todo.repeatGroupId) {
+    showRepeatScopeDialog('delete', id, scope => {
+      if (scope === 'this') {
+        todos = todos.filter(t => t.id !== id);
+      } else if (scope === 'future') {
+        const gid  = todo.repeatGroupId;
+        const date = todo.date;
+        todos = todos.filter(t => !(t.repeatGroupId === gid && t.date >= date));
+      } else {
+        todos = todos.filter(t => t.repeatGroupId !== todo.repeatGroupId);
+      }
+      saveTodos(todos);
+      renderTodayList();
+      refreshCalendarIfActive();
+      showSnackbar('삭제되었어요');
+    });
+  } else {
+    showDialog('삭제하시겠어요?', () => deleteTodo(id));
+  }
+}
+
+/* ──────────────────────────────────────────────────
+   Repeat scope dialog
+────────────────────────────────────────────────── */
+function showRepeatScopeDialog(action, id, onSelect) {
+  const isDelete = action === 'delete';
+  document.getElementById('scope-dialog-title').textContent =
+    isDelete ? '어떤 일정을 삭제할까요?' : '어떤 일정을 수정할까요?';
+
+  ['scope-this', 'scope-future', 'scope-all'].forEach(btnId => {
+    document.getElementById(btnId).classList.toggle('danger', isDelete);
+  });
+
+  const overlay = document.getElementById('scope-dialog');
+  overlay.classList.remove('hidden');
+
+  function cleanup() {
+    overlay.classList.add('hidden');
+    document.getElementById('scope-this').removeEventListener('click', onThis);
+    document.getElementById('scope-future').removeEventListener('click', onFuture);
+    document.getElementById('scope-all').removeEventListener('click', onAll);
+    document.getElementById('scope-cancel').removeEventListener('click', onCancel);
+  }
+  function onThis()   { cleanup(); onSelect('this');   }
+  function onFuture() { cleanup(); onSelect('future'); }
+  function onAll()    { cleanup(); onSelect('all');    }
+  function onCancel() { cleanup(); }
+
+  document.getElementById('scope-this').addEventListener('click', onThis);
+  document.getElementById('scope-future').addEventListener('click', onFuture);
+  document.getElementById('scope-all').addEventListener('click', onAll);
+  document.getElementById('scope-cancel').addEventListener('click', onCancel);
+  overlay.addEventListener('click', e => { if (e.target === overlay) cleanup(); }, { once: true });
+}
+
+/* ──────────────────────────────────────────────────
+   Dialog (범용)
+────────────────────────────────────────────────── */
+function showDialog(message, onConfirm) {
+  document.getElementById('dialog-message').textContent = message;
+  const overlay    = document.getElementById('confirm-dialog');
+  const confirmBtn = document.getElementById('dialog-confirm');
+  const cancelBtn  = document.getElementById('dialog-cancel');
+
+  overlay.classList.remove('hidden');
+
+  function done(confirmed) {
+    overlay.classList.add('hidden');
+    confirmBtn.removeEventListener('click', onYes);
+    cancelBtn.removeEventListener('click', onNo);
+    if (confirmed) onConfirm();
+  }
+  function onYes() { done(true);  }
+  function onNo()  { done(false); }
+
+  confirmBtn.addEventListener('click', onYes);
+  cancelBtn.addEventListener('click', onNo);
+  overlay.addEventListener('click', e => {
+    if (e.target === overlay) onNo();
+  }, { once: true });
+}
+
+/* ──────────────────────────────────────────────────
+   Snackbar
+────────────────────────────────────────────────── */
+let snackbarTimer = null;
+
+function hideSnackbar() {
+  document.getElementById('snackbar').classList.remove('show');
+}
+
+function showSnackbar(message, undoFn) {
+  const sb    = document.getElementById('snackbar');
+  const msgEl = document.getElementById('snackbar-msg');
+
+  let undoEl      = document.getElementById('snackbar-undo');
+  const freshUndo = undoEl.cloneNode(true);
+  undoEl.replaceWith(freshUndo);
+  undoEl = freshUndo;
+
+  clearTimeout(snackbarTimer);
+  msgEl.textContent = message;
+
+  if (undoFn) {
+    undoEl.classList.remove('hidden');
+    undoEl.addEventListener('click', () => { undoFn(); hideSnackbar(); });
+  } else {
+    undoEl.classList.add('hidden');
+  }
+
+  sb.classList.add('show');
+  snackbarTimer = setTimeout(hideSnackbar, 3000);
+}
+
+/* ──────────────────────────────────────────────────
+   Settings tab — two-column desktop layout
+────────────────────────────────────────────────── */
+function renderSettingsTab() {
+  const panel = document.getElementById('panel-settings');
+  const STAMP_EMOJIS = ['⭐', '🔥', '✅', '🎯', '💎', '🏆'];
+
+  panel.innerHTML = `
+    <div class="panel-content" style="max-width:900px">
+      <div class="panel-header"><h1>설정</h1></div>
+      <div class="settings-layout">
+
+        <!-- 왼쪽: 카테고리 -->
+        <div class="settings-section">
+          <div class="settings-section-title">카테고리</div>
+          <ul class="settings-cat-list" id="settings-cat-list"></ul>
+          <div class="settings-cat-add-row" id="cat-add-row">
+            <button class="settings-cat-add-btn" id="cat-add-btn" type="button">+ 카테고리 추가</button>
+          </div>
+          <div class="settings-cat-add-row hidden" id="cat-input-row">
+            <input type="color" id="cat-add-color" value="#A142F4" aria-label="카테고리 색상 선택" />
+            <input id="cat-add-input" type="text" placeholder="카테고리 이름" maxlength="12" autocomplete="off" />
+            <button class="settings-cat-confirm" id="cat-confirm-btn" type="button">확인</button>
+          </div>
+        </div>
+
+        <!-- 오른쪽: 스탬프 + 데이터 -->
+        <div class="settings-right">
+          <div class="settings-section">
+            <div class="settings-section-title">완료 스탬프</div>
+            <div class="stamp-grid" id="stamp-grid">
+              ${STAMP_EMOJIS.map(e => `
+                <button class="stamp-btn${settings.stampEmoji === e ? ' selected' : ''}"
+                        data-emoji="${e}" type="button" aria-label="${e} 선택">${e}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="settings-section">
+            <div class="settings-section-title">데이터</div>
+            <button class="data-btn" id="btn-export" type="button">📤 전체 데이터 내보내기</button>
+            <button class="data-btn" id="btn-import" type="button">📥 데이터 가져오기</button>
+            <button class="data-btn danger" id="btn-reset" type="button">🗑️ 데이터 초기화</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  `;
+
+  renderSettingsCatList();
+
+  document.getElementById('stamp-grid').addEventListener('click', e => {
+    const btn = e.target.closest('.stamp-btn');
+    if (!btn) return;
+    settings.stampEmoji = btn.dataset.emoji;
+    saveSettings(settings);
+    document.querySelectorAll('.stamp-btn').forEach(b =>
+      b.classList.toggle('selected', b === btn));
+    if (activeTab === 'calendar') renderCalendar();
+  });
+
+  document.getElementById('cat-add-btn').addEventListener('click', () => {
+    document.getElementById('cat-add-row').classList.add('hidden');
+    document.getElementById('cat-input-row').classList.remove('hidden');
+    document.getElementById('cat-add-input').focus();
+  });
+
+  document.getElementById('cat-confirm-btn').addEventListener('click', addCategory);
+  document.getElementById('cat-add-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter')  addCategory();
+    if (e.key === 'Escape') {
+      document.getElementById('cat-add-row').classList.remove('hidden');
+      document.getElementById('cat-input-row').classList.add('hidden');
+    }
+  });
+
+  document.getElementById('btn-export').addEventListener('click', exportData);
+  document.getElementById('btn-import').addEventListener('click', importData);
+  document.getElementById('btn-reset').addEventListener('click', () => {
+    showDialog('모든 데이터가 삭제됩니다. 계속하시겠어요?', () => {
+      localStorage.clear();
+      location.reload();
+    });
+  });
+}
+
+/* ──────────────────────────────────────────────────
+   Category list
+────────────────────────────────────────────────── */
+const DRAG_HANDLE_SVG = `<svg width="10" height="16" viewBox="0 0 10 16" fill="none" aria-hidden="true">
+  <circle cx="3" cy="2.5"  r="1.5" fill="currentColor"/>
+  <circle cx="7" cy="2.5"  r="1.5" fill="currentColor"/>
+  <circle cx="3" cy="8"    r="1.5" fill="currentColor"/>
+  <circle cx="7" cy="8"    r="1.5" fill="currentColor"/>
+  <circle cx="3" cy="13.5" r="1.5" fill="currentColor"/>
+  <circle cx="7" cy="13.5" r="1.5" fill="currentColor"/>
+</svg>`;
+
+function renderSettingsCatList() {
+  const list = document.getElementById('settings-cat-list');
+  if (!list) return;
+  list.innerHTML = categories.map(cat => {
+    const color = getCategoryColor(cat);
+    return `
+      <li class="settings-cat-item" data-cat="${escHtml(cat)}">
+        <span class="cat-drag-handle">${DRAG_HANDLE_SVG}</span>
+        <span class="cat-dot" style="background:${color}"></span>
+        <span class="settings-cat-item__name">${escHtml(cat)}</span>
+        <div class="cat-item-actions">
+          <button class="settings-cat-edit" data-cat="${escHtml(cat)}"
+                  aria-label="${escHtml(cat)} 수정" type="button" title="수정">✏️</button>
+          <button class="settings-cat-del" data-cat="${escHtml(cat)}"
+                  aria-label="${escHtml(cat)} 삭제" type="button">✕</button>
+        </div>
+      </li>`;
+  }).join('');
+
+  list.querySelectorAll('.settings-cat-edit').forEach(btn => {
+    btn.addEventListener('click', () => enterCatEditMode(btn.closest('li'), btn.dataset.cat));
+  });
+
+  list.querySelectorAll('.settings-cat-del').forEach(btn => {
+    btn.addEventListener('click', () => deleteCat(btn.dataset.cat));
+  });
+
+  if (list._sortableCleanup) list._sortableCleanup();
+  list._sortableCleanup = makeCatListSortable(list);
+}
+
+/* ──────────────────────────────────────────────────
+   Drag & drop sort
+────────────────────────────────────────────────── */
+function makeCatListSortable(list) {
+  let dragItem    = null;
+  let placeholder = null;
+
+  function onPointerDown(e) {
+    if (!e.target.closest('.cat-drag-handle')) return;
+    e.preventDefault();
+    dragItem = e.target.closest('li.settings-cat-item');
+    if (!dragItem) return;
+    placeholder = document.createElement('li');
+    placeholder.className    = 'cat-drag-placeholder';
+    placeholder.style.height = dragItem.offsetHeight + 'px';
+    dragItem.after(placeholder);
+    dragItem.classList.add('is-dragging');
+    dragItem.setPointerCapture(e.pointerId);
+    dragItem.addEventListener('pointermove',   onPointerMove);
+    dragItem.addEventListener('pointerup',     onPointerUp);
+    dragItem.addEventListener('pointercancel', onPointerCancel);
+  }
+
+  function onPointerMove(e) {
+    const items = [...list.querySelectorAll('.settings-cat-item:not(.is-dragging)')];
+    const curY  = e.clientY;
+    let target  = null;
+    let after   = false;
+    for (const item of items) {
+      const r = item.getBoundingClientRect();
+      if (curY < r.top + r.height / 2) { target = item; break; }
+      target = item; after = true;
+    }
+    if (!target)    list.appendChild(placeholder);
+    else if (after) target.after(placeholder);
+    else            target.before(placeholder);
+  }
+
+  function onPointerUp() {
+    if (!dragItem) return;
+    placeholder.replaceWith(dragItem);
+    dragItem.classList.remove('is-dragging');
+    cleanup();
+    const newOrder = [...list.querySelectorAll('.settings-cat-item')].map(li => li.dataset.cat);
+    if (JSON.stringify(newOrder) !== JSON.stringify(categories)) {
+      categories = newOrder;
+      saveCategories(categories);
+      renderFilterChips();
+      renderTodayList();
+      showSnackbar('카테고리 순서를 변경했어요');
+    }
+    dragItem = null; placeholder = null;
+  }
+
+  function onPointerCancel() {
+    if (!dragItem) return;
+    if (placeholder && placeholder.parentNode) placeholder.remove();
+    dragItem.classList.remove('is-dragging');
+    cleanup();
+    dragItem = null; placeholder = null;
+    renderSettingsCatList();
+  }
+
+  function cleanup() {
+    if (!dragItem) return;
+    dragItem.removeEventListener('pointermove',   onPointerMove);
+    dragItem.removeEventListener('pointerup',     onPointerUp);
+    dragItem.removeEventListener('pointercancel', onPointerCancel);
+  }
+
+  list.addEventListener('pointerdown', onPointerDown);
+  return () => list.removeEventListener('pointerdown', onPointerDown);
+}
+
+function deleteCat(cat) {
+  const undoData = { categories: [...categories], catColors: { ...catColors } };
+  categories = categories.filter(c => c !== cat);
+  saveCategories(categories);
+  delete catColors[cat];
+  saveCatColors(catColors);
+  renderSettingsCatList();
+  renderCategoryChips();
+  showSnackbar(`"${cat}" 카테고리를 삭제했어요`, () => {
+    categories = undoData.categories;
+    saveCategories(categories);
+    catColors = undoData.catColors;
+    saveCatColors(catColors);
+    renderSettingsCatList();
+    renderCategoryChips();
+  });
+}
+
+function enterCatEditMode(li, cat) {
+  const color = getCategoryColor(cat);
+  li.innerHTML = `
+    <input type="color" class="cat-color-input" value="${color}" aria-label="색상 선택" />
+    <input type="text" class="cat-name-input" value="${cat}" maxlength="12"
+           aria-label="카테고리 이름" autocomplete="off" />
+    <button class="cat-edit-confirm" type="button" aria-label="저장" title="저장">✓</button>
+    <button class="cat-edit-cancel"  type="button" aria-label="취소" title="취소">✕</button>
+    <button class="settings-cat-del" type="button" aria-label="삭제" title="삭제">🗑️</button>
+  `;
+
+  const nameInput = li.querySelector('.cat-name-input');
+  nameInput.focus();
+  nameInput.select();
+
+  nameInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter')  saveCatEdit(li, cat);
+    if (e.key === 'Escape') renderSettingsCatList();
+  });
+  li.querySelector('.cat-edit-confirm').addEventListener('click', () => saveCatEdit(li, cat));
+  li.querySelector('.cat-edit-cancel').addEventListener('click', renderSettingsCatList);
+  li.querySelector('.settings-cat-del').addEventListener('click', () => deleteCat(cat));
+}
+
+function saveCatEdit(li, oldCat) {
+  const newName  = li.querySelector('.cat-name-input').value.trim();
+  const newColor = li.querySelector('.cat-color-input').value;
+
+  if (!newName) { li.querySelector('.cat-name-input').focus(); return; }
+
+  if (newName !== oldCat) {
+    if (categories.includes(newName)) {
+      showSnackbar('이미 있는 카테고리예요');
+      li.querySelector('.cat-name-input').focus();
+      return;
+    }
+    todos = todos.map(t => t.category === oldCat ? { ...t, category: newName } : t);
+    saveTodos(todos);
+    categories = categories.map(c => c === oldCat ? newName : c);
+    saveCategories(categories);
+    delete catColors[oldCat];
+    catColors[newName] = newColor;
+  } else {
+    catColors[oldCat] = newColor;
+  }
+
+  saveCatColors(catColors);
+  renderSettingsCatList();
+  renderCategoryChips();
+  renderTodayList();
+  refreshCalendarIfActive();
+  showSnackbar(`"${newName}" 카테고리를 수정했어요`);
+}
+
+function addCategory() {
+  const input      = document.getElementById('cat-add-input');
+  const colorInput = document.getElementById('cat-add-color');
+  const name       = input.value.trim();
+  if (!name) { input.focus(); return; }
+  if (categories.length >= 10) {
+    showSnackbar('카테고리는 최대 10개까지 추가할 수 있어요');
+    return;
+  }
+  if (categories.includes(name)) {
+    showSnackbar('이미 있는 카테고리예요');
+    return;
+  }
+  categories.push(name);
+  saveCategories(categories);
+  catColors[name] = colorInput.value;
+  saveCatColors(catColors);
+  input.value      = '';
+  colorInput.value = '#A142F4';
+  document.getElementById('cat-add-row').classList.remove('hidden');
+  document.getElementById('cat-input-row').classList.add('hidden');
+  renderSettingsCatList();
+  renderCategoryChips();
+  showSnackbar(`"${name}" 카테고리를 추가했어요`);
+}
+
+function exportData() {
+  const data = JSON.stringify({ todos, categories, settings, catColors }, null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href     = url;
+  a.download = `todo-backup-${getTodayStr()}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showSnackbar('데이터를 내보냈어요 📤');
+}
+
+function importData() {
+  const input = document.createElement('input');
+  input.type   = 'file';
+  input.accept = '.json,application/json';
+  input.style.display = 'none';
+  document.body.appendChild(input);
+
+  input.addEventListener('change', () => {
+    const file = input.files[0];
+    document.body.removeChild(input);
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = e => {
+      let data;
+      try { data = JSON.parse(e.target.result); }
+      catch { showSnackbar('파일을 읽을 수 없어요 (JSON 형식 오류)'); return; }
+      if (!Array.isArray(data.todos) || !Array.isArray(data.categories)) {
+        showSnackbar('올바른 백업 파일이 아니에요');
+        return;
+      }
+      showDialog('가져온 데이터로 덮어씁니다. 계속하시겠어요?', () => {
+        localStorage.setItem('todos',      JSON.stringify(data.todos));
+        localStorage.setItem('categories', JSON.stringify(data.categories));
+        if (data.settings)  localStorage.setItem('settings',  JSON.stringify(data.settings));
+        if (data.catColors) localStorage.setItem('catColors', JSON.stringify(data.catColors));
+        location.reload();
+      });
+    };
+    reader.readAsText(file);
+  });
+
+  input.click();
+}
+
+/* ──────────────────────────────────────────────────
+   Progress bar
+────────────────────────────────────────────────── */
+function updateProgressBar() {
+  const section    = document.getElementById('progress-section');
+  const todayStr   = getTodayStr();
+  const todayTodos = todos.filter(t => t.date === todayStr);
+
+  if (todayTodos.length === 0) {
+    section.classList.add('hidden');
+    return;
+  }
+
+  const done  = todayTodos.filter(t => t.completed).length;
+  const total = todayTodos.length;
+  const pct   = Math.round((done / total) * 100);
+
+  document.getElementById('progress-done').textContent  = done;
+  document.getElementById('progress-total').textContent = total;
+  document.getElementById('progress-pct').textContent   = pct;
+  document.getElementById('progress-bar').style.width   = pct + '%';
+
+  const catList   = document.getElementById('cat-progress-list');
+  const catsToday = categories.filter(c => todayTodos.some(t => t.category === c));
+
+  if (catsToday.length > 1) {
+    catList.innerHTML = catsToday.map(cat => {
+      const color    = getCategoryColor(cat);
+      const catTodos = todayTodos.filter(t => t.category === cat);
+      const catDone  = catTodos.filter(t => t.completed).length;
+      const catTotal = catTodos.length;
+      const catPct   = Math.round((catDone / catTotal) * 100);
+      return `
+        <div class="cat-progress-item">
+          <span class="cat-progress-dot" style="background:${color}"></span>
+          <span class="cat-progress-name">${escHtml(cat)}</span>
+          <div class="cat-progress-bar-bg">
+            <div class="cat-progress-bar-fill" style="width:${catPct}%;background:${color}"></div>
+          </div>
+          <span class="cat-progress-count">${catDone}/${catTotal}</span>
+        </div>`;
+    }).join('');
+    catList.style.display = '';
+  } else {
+    catList.innerHTML = '';
+    catList.style.display = 'none';
+  }
+
+  section.classList.remove('hidden');
+}
+
+/* ──────────────────────────────────────────────────
+   ESC 키
+────────────────────────────────────────────────── */
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (!document.getElementById('todo-modal').classList.contains('hidden')) {
+    closeModal(); return;
+  }
+  if (!document.getElementById('scope-dialog').classList.contains('hidden')) {
+    document.getElementById('scope-cancel').click(); return;
+  }
+  if (!document.getElementById('confirm-dialog').classList.contains('hidden')) {
+    document.getElementById('dialog-cancel').click(); return;
+  }
+  if (!document.getElementById('dropdown-menu').classList.contains('hidden')) {
+    closeDropdown(); return;
+  }
+});
+
+document.addEventListener('DOMContentLoaded', initApp);
+</script>
+</body>
+</html>
